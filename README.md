@@ -1,6 +1,6 @@
 # 8085 Microprocessor Simulator with GUI
 
-A comprehensive simulator for the Intel 8085 microprocessor featuring both console and graphical user interfaces.
+A comprehensive simulator for the Intel 8085 microprocessor featuring console, Qt-based GUI, and lightweight web-based interfaces.
 
 ## Features
 
@@ -11,7 +11,7 @@ A comprehensive simulator for the Intel 8085 microprocessor featuring both conso
 - Interactive register and memory manipulation
 - Syntax validation
 
-### GUI Version (New)
+### Qt GUI Version
 - Modern Qt-based graphical interface
 - Real-time register visualization
 - Memory viewer with hex dump
@@ -19,6 +19,18 @@ A comprehensive simulator for the Intel 8085 microprocessor featuring both conso
 - Visual debugging with breakpoints
 - Step-by-step execution
 - Dark theme support
+- **Requirements**: Qt 6.x (~7GB installation)
+
+### Web GUI Version (Lightweight) ⭐ **RECOMMENDED**
+- **Zero installation** - runs in any web browser
+- Modern responsive web interface
+- Real-time register and memory display
+- Syntax-highlighted code editor with line numbers
+- Visual execution controls (Run, Step, Reset)
+- Dark VS Code-style theme
+- File operations (New, Open, Save)
+- Example programs included
+- **Size**: Only ~50KB total
 
 ## Supported Instructions
 
@@ -28,50 +40,60 @@ A comprehensive simulator for the Intel 8085 microprocessor featuring both conso
 - **Branching**: `JMP`, `JC`, `JNC`, `JZ`, `JNZ`
 - **Special**: `SET` (sets data into memory locations), `HLT`
 
-## Building
+## Quick Start
 
-### Prerequisites
-- **Qt 6.x** or higher
-- **CMake 3.16** or higher
-- **C++17** compatible compiler
-- **Git** (for version control)
+### Web GUI (Easiest - No Installation Required)
 
-### Build Instructions
+1. **Simply double-click**: `run-web-gui.bat`
+2. **Or manually**: Open `web-gui/index.html` in any web browser
+3. **Start coding**: Click "Load Example" to see sample code
+4. **Run**: Click "Run" to execute or "Step" for single instruction execution
 
-1. **Clone the repository**:
-   ```bash
-   git clone <repository-url>
-   cd 8085-Simulator-With-Debugger
-   ```
+### Qt GUI (Full-featured)
 
-2. **Create build directory**:
-   ```bash
-   mkdir build
-   cd build
-   ```
+**Prerequisites**: Qt 6.x (~7GB)
+1. **Install Qt**: https://www.qt.io/download-qt-installer
+2. **Build**: Run `build.bat` or open `8085-Simulator-GUI.pro` in Qt Creator
+3. **Run**: `./bin/8085-Simulator-GUI.exe`
 
-3. **Configure with CMake**:
-   ```bash
-   cmake ..
-   ```
+### Console Version
 
-4. **Build the project**:
-   ```bash
-   cmake --build .
-   ```
-
-5. **Run the applications**:
-   ```bash
-   # GUI version
-   ./bin/8085-Simulator-GUI
-
-   # Console version
-   ./bin/8085-Simulator-Console
-   ```
+**Build**: Use any C++ compiler
+```bash
+g++ source/*.cpp -o 8085-console
+./8085-console [--debugger] [input-file]
+```
 
 ## Usage
 
-### GUI Version
+### Web GUI
+
+The web interface provides an intuitive environment for 8085 development:
+
+**📝 Code Editor**:
+- Syntax highlighting for 8085 assembly
+- Line numbers
+- Load example programs with "Load Example" button
+- Support for comments (lines starting with `;`)
+
+**▶️ Execution Controls**:
+- **Run**: Execute program continuously
+- **Step**: Execute one instruction at a time
+- **Reset**: Reset all registers and memory
+- **Stop**: Stop running program
+
+**📊 Real-time Monitoring**:
+- **Registers**: View and edit A, B, C, D, E, H, L registers
+- **Flags**: S (Sign), Z (Zero), AC (Auxiliary Carry), P (Parity), CY (Carry)
+- **Memory**: Hex dump viewer with address navigation
+- **Status**: Current PC, execution state, and current instruction
+
+**💾 File Operations**:
+- **New**: Clear editor
+- **Open**: Load assembly files (.asm, .s, .txt)
+- **Save**: Download current code
+
+### Qt GUI Version
 
 1. **Load Assembly Code**:
    - Use File > Open to load an existing assembly file
