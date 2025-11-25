@@ -116,6 +116,7 @@ input[type="text"]:focus {
     height: calc(100vh - 80px);
     gap: 1px;
     background-color: #2d2d30;
+    overflow: hidden;
 }
 
 /* Panels */
@@ -124,6 +125,29 @@ input[type="text"]:focus {
     border: 1px solid #3c3c3c;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    min-width: 200px;
+    resize: vertical;
+    min-height: 150px;
+}
+
+.registers-panel {
+    height: 300px;
+    flex: 0 0 300px;
+}
+
+.memory-panel {
+    height: 250px;
+    flex: 0 0 250px;
+    resize: vertical;
+    min-height: 100px;
+    max-height: 500px;
+}
+
+.status-panel {
+    height: 200px;
+    flex: 1 1 200px;
+    min-height: 150px;
 }
 
 .panel-header {
@@ -133,6 +157,7 @@ input[type="text"]:focus {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .panel-header h3 {
@@ -142,8 +167,9 @@ input[type="text"]:focus {
 
 /* Code Panel */
 .code-panel {
-    flex: 1;
-    min-width: 400px;
+    flex: 1 1 auto;
+    min-width: 300px;
+    overflow: hidden;
 }
 
 .code-controls {
@@ -155,6 +181,8 @@ input[type="text"]:focus {
     flex: 1;
     display: flex;
     position: relative;
+    overflow: hidden;
+    min-height: 0;
 }
 
 .line-numbers {
@@ -163,11 +191,42 @@ input[type="text"]:focus {
     font-family: 'Consolas', monospace;
     font-size: 12px;
     line-height: 18px;
-    padding: 10px 8px;
+    padding: 10px 4px 10px 8px;
     text-align: right;
     border-right: 1px solid #3c3c3c;
     user-select: none;
-    min-width: 40px;
+    width: 45px;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    white-space: pre;
+}
+
+.line-number {
+    display: block;
+    text-align: right;
+    padding: 0 4px;
+    min-height: 18px;
+    line-height: 18px;
+}
+
+.line-number:hover {
+    background-color: #2a2a2a;
+}
+
+.line-number.breakpoint-line {
+    background-color: #4a1f1f !important;
+    color: #ff6b6b !important;
+    position: relative;
+}
+
+.line-number.breakpoint-line::before {
+    content: '●';
+    position: absolute;
+    left: 2px;
+    color: #ff6b6b;
+    font-weight: bold;
 }
 
 #codeEditor {
@@ -178,9 +237,15 @@ input[type="text"]:focus {
     font-family: 'Consolas', monospace;
     font-size: 12px;
     line-height: 18px;
-    padding: 10px;
+    padding: 10px 10px 10px 8px;
     resize: none;
     outline: none;
+    overflow-y: auto;
+    overflow-x: auto;
+    white-space: nowrap;
+    margin: 0;
+    border-left: none;
+    box-sizing: border-box;
 }
 
 #codeEditor::placeholder {
@@ -189,15 +254,44 @@ input[type="text"]:focus {
 
 /* Right Panel */
 .right-panel {
-    width: 350px;
+    flex: 0 0 350px;
     display: flex;
     flex-direction: column;
     gap: 1px;
+    overflow: hidden;
+    min-width: 250px;
+    position: relative;
+}
+
+/* Custom resize handle */
+.resize-handle {
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10px;
+    height: 60px;
+    background-color: #3c3c3c;
+    cursor: ew-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    color: #858585;
+    border-radius: 3px;
+    z-index: 10;
+}
+
+.resize-handle:hover {
+    background-color: #0e639c;
+    color: white;
 }
 
 /* Registers Panel */
 .registers-panel {
     height: 220px;
+    overflow-y: auto;
+    flex-shrink: 0;
 }
 
 .registers-grid {
@@ -254,10 +348,22 @@ input[type="checkbox"] {
     accent-color: #0e639c;
 }
 
+input[type="checkbox"]:disabled {
+    opacity: 0.8;
+    cursor: default;
+}
+
+.flags-grid label {
+    cursor: default;
+}
+
 /* Memory Panel */
 .memory-panel {
     flex: 1;
     min-height: 200px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
 .memory-controls {
@@ -314,6 +420,8 @@ input[type="checkbox"] {
 /* Status Panel */
 .status-panel {
     height: 180px;
+    overflow-y: auto;
+    flex-shrink: 0;
 }
 
 .status-info {
@@ -384,6 +492,28 @@ input[type="checkbox"] {
     margin-bottom: 5px;
 }
 
+.console-controls {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+
+.console-controls input {
+    flex: 1;
+    font-size: 11px;
+}
+
+/* Panel resize handles */
+.panel::-webkit-resizer {
+    background-color: #3c3c3c;
+}
+
+.code-panel::-webkit-resizer,
+.right-panel::-webkit-resizer {
+    background-color: #3c3c3c;
+    border: 1px solid #5a5a5a;
+}
+
 /* Scrollbars */
 ::-webkit-scrollbar {
     width: 12px;
@@ -402,6 +532,17 @@ input[type="checkbox"] {
     background-color: #525252;
 }
 
+/* Panel resize handles */
+.panel::-webkit-resizer {
+    background-color: #3c3c3c;
+}
+
+.code-panel::-webkit-resizer,
+.right-panel::-webkit-resizer {
+    background-color: #3c3c3c;
+    border: 1px solid #5a5a5a;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
     .main-content {
@@ -411,6 +552,11 @@ input[type="checkbox"] {
     .right-panel {
         width: 100%;
         height: 300px;
+        resize: vertical;
+    }
+    
+    .code-panel {
+        resize: vertical;
     }
     
     .registers-grid {

@@ -1,4 +1,0 @@
-MVI A, 05
-MVI B, 03
-ADD B
-HLT

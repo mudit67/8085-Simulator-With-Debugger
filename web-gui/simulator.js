@@ -15,6 +15,10 @@ class Simulator8085 {
         this.jumped = false;
         this.currentInstruction = '';
         this.output = [];
+        this.breakpoints = new Set();
+        this.debugMode = false;
+        this.stepCount = 0;
+        this.executionHistory = [];
     }
 
     initializeInstructions() {
@@ -48,6 +52,13 @@ class Simulator8085 {
             'LDA': this.LDA.bind(this),
             'STA': this.STA.bind(this),
             'LXI': this.LXI.bind(this),
+            'LHLD': this.LHLD.bind(this),
+            'SHLD': this.SHLD.bind(this),
+            'STAX': this.STAX.bind(this),
+            'XCHG': this.XCHG.bind(this),
+            
+            // Double arithmetic
+            'DAD': this.DAD.bind(this),
             
             // Special instructions
             'SET': this.SET.bind(this),
@@ -108,7 +119,7 @@ class Simulator8085 {
         const multiByteInstructions = {
             'MVI': 2, 'ADI': 2, 'SUI': 2, 'LXI': 3, 'JMP': 3,
             'JC': 3, 'JNC': 3, 'JZ': 3, 'JNZ': 3, 'LDA': 3,
-            'STA': 3, 'SET': 3
+            'STA': 3, 'LHLD': 3, 'SHLD': 3, 'SET': 3
         };
         
         return multiByteInstructions[opcode] || 1;
@@ -128,8 +139,18 @@ class Simulator8085 {
         }
 
         this.currentInstruction = instruction;
+        this.stepCount++;
+        
+        // Add to execution history
+        this.executionHistory.push({
+            pc: this.programCounter,
+            instruction: instruction,
+            stepNumber: this.stepCount,
+            registers: { ...this.registers }
+        });
         
         try {
+            // Execute the instruction first
             this.executeInstruction(instruction);
             if (!this.jumped) {
                 this.programCounter += this.getInstructionSize(instruction);
@@ -145,9 +166,11 @@ class Simulator8085 {
                 return false;
             }
             
-            // Set state to paused if we're stepping
-            if (this.state !== 'running') {
+            // Check for breakpoint AFTER moving to next instruction
+            if (this.breakpoints.has(this.programCounter) && this.state === 'running') {
                 this.state = 'paused';
+                this.output.push(`Breakpoint hit at ${this.formatHex(this.programCounter, 4)}`);
+                return false;
             }
             
             return true;
@@ -341,6 +364,63 @@ class Simulator8085 {
         this.memory.set(address, value);
     }
 
+    LHLD(args) {
+        const address = this.parseHex(args[0]);
+        const lowByte = this.memory.get(address) || '00';
+        const highByte = this.memory.get(address + 1) || '00';
+        this.registers.L = this.parseHex(lowByte);
+        this.registers.H = this.parseHex(highByte);
+    }
+
+    SHLD(args) {
+        const address = this.parseHex(args[0]);
+        this.memory.set(address, this.formatHex(this.registers.L, 2));
+        this.memory.set(address + 1, this.formatHex(this.registers.H, 2));
+    }
+
+    STAX(args) {
+        const reg = args[0];
+        let address;
+        if (reg === 'B') {
+            address = (this.registers.B << 8) | this.registers.C;
+        } else if (reg === 'D') {
+            address = (this.registers.D << 8) | this.registers.E;
+        } else if (reg === 'H') {
+            address = (this.registers.H << 8) | this.registers.L;
+        }
+        this.memory.set(address, this.formatHex(this.registers.A, 2));
+    }
+
+    XCHG() {
+        const tempH = this.registers.H;
+        const tempL = this.registers.L;
+        this.registers.H = this.registers.D;
+        this.registers.L = this.registers.E;
+        this.registers.D = tempH;
+        this.registers.E = tempL;
+    }
+
+    DAD(args) {
+        const reg = args[0];
+        let hl = (this.registers.H << 8) | this.registers.L;
+        let value;
+        
+        if (reg === 'B') {
+            value = (this.registers.B << 8) | this.registers.C;
+        } else if (reg === 'D') {
+            value = (this.registers.D << 8) | this.registers.E;
+        } else if (reg === 'H') {
+            value = (this.registers.H << 8) | this.registers.L;
+        }
+        
+        const result = hl + value;
+        this.setFlag('CY', result > 0xFFFF);
+        
+        const finalResult = result & 0xFFFF;
+        this.registers.H = (finalResult >> 8) & 0xFF;
+        this.registers.L = finalResult & 0xFF;
+    }
+
     HLT() {
         this.state = 'halted';
     }
@@ -415,5 +495,88 @@ class Simulator8085 {
             }
         }
         return result;
+    }
+
+    // Breakpoint management
+    addBreakpoint(address) {
+        this.breakpoints.add(address);
+        this.output.push(`Breakpoint added at ${this.formatHex(address, 4)}`);
+    }
+
+    removeBreakpoint(address) {
+        this.breakpoints.delete(address);
+        this.output.push(`Breakpoint removed from ${this.formatHex(address, 4)}`);
+    }
+
+    toggleBreakpoint(address) {
+        if (this.breakpoints.has(address)) {
+            this.removeBreakpoint(address);
+        } else {
+            this.addBreakpoint(address);
+        }
+    }
+
+    clearAllBreakpoints() {
+        this.breakpoints.clear();
+        this.output.push('All breakpoints cleared');
+    }
+
+    // Debug utilities
+    getExecutionHistory() {
+        return this.executionHistory.slice(-20); // Last 20 steps
+    }
+
+    printRegister(reg) {
+        if (this.registers.hasOwnProperty(reg.toUpperCase())) {
+            const value = this.registers[reg.toUpperCase()];
+            this.output.push(`${reg.toUpperCase()}: ${this.formatHex(value, 2)}`);
+        } else {
+            this.output.push(`Invalid register: ${reg}`);
+        }
+    }
+
+    printMemory(address) {
+        const value = this.memory.get(address) || '00';
+        this.output.push(`${this.formatHex(address, 4)}: ${value}`);
+    }
+
+    // Memory validation like C++ version
+    validateProgram() {
+        let hasHLT = false;
+        const errors = [];
+        
+        for (const [address, instruction] of this.memory) {
+            if (instruction === 'HLT') {
+                hasHLT = true;
+            }
+            
+            if (address > 0xFFFF) {
+                errors.push(`Memory out of bounds at ${this.formatHex(address, 4)}`);
+            }
+            
+            // Basic instruction validation
+            try {
+                if (instruction !== ' ' && instruction !== '') {
+                    const parts = instruction.split(/\s+/);
+                    const opcode = parts[0].toUpperCase();
+                    if (!this.instructions[opcode]) {
+                        errors.push(`Unknown instruction '${opcode}' at ${this.formatHex(address, 4)}`);
+                    }
+                }
+            } catch (e) {
+                errors.push(`Syntax error at ${this.formatHex(address, 4)}: ${e.message}`);
+            }
+        }
+        
+        if (!hasHLT) {
+            errors.push('No HLT instruction found in program');
+        }
+        
+        if (errors.length > 0) {
+            this.output.push(...errors);
+            return false;
+        }
+        
+        return true;
     }
 }

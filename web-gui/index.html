@@ -20,6 +20,8 @@
                 <button id="resetBtn" class="btn">Reset</button>
                 <button id="stopBtn" class="btn btn-stop" disabled>Stop</button>
                 <span class="separator">|</span>
+                <button id="clearBreakpoints" class="btn" title="Remove all breakpoints from the program">Clear Breakpoints</button>
+                <span class="separator">|</span>
                 <label for="startAddress">Start Address:</label>
                 <input type="text" id="startAddress" value="2000" maxlength="4">
             </div>
@@ -86,14 +88,14 @@ HLT         ; Halt"></textarea>
                     </div>
                     
                     <!-- Flags -->
-                    <div class="flags-section">
+                        <div class="flags-section">
                         <h4>Flags</h4>
                         <div class="flags-grid">
-                            <label><input type="checkbox" id="flagS"> S (Sign)</label>
-                            <label><input type="checkbox" id="flagZ"> Z (Zero)</label>
-                            <label><input type="checkbox" id="flagAC"> AC (Aux Carry)</label>
-                            <label><input type="checkbox" id="flagP"> P (Parity)</label>
-                            <label><input type="checkbox" id="flagCY"> CY (Carry)</label>
+                            <label><input type="checkbox" id="flagS" disabled> S (Sign)</label>
+                            <label><input type="checkbox" id="flagZ" disabled> Z (Zero)</label>
+                            <label><input type="checkbox" id="flagAC" disabled> AC (Aux Carry)</label>
+                            <label><input type="checkbox" id="flagP" disabled> P (Parity)</label>
+                            <label><input type="checkbox" id="flagCY" disabled> CY (Carry)</label>
                         </div>
                     </div>
                 </div>
@@ -117,6 +119,7 @@ HLT         ; Halt"></textarea>
                 <div class="panel status-panel">
                     <div class="panel-header">
                         <h3>Status</h3>
+                        <button id="showHistory" class="btn-small">History</button>
                     </div>
                     <div class="status-info">
                         <div class="status-item">
@@ -131,11 +134,23 @@ HLT         ; Halt"></textarea>
                             <span class="label">Instruction:</span>
                             <span id="currentInstruction">-</span>
                         </div>
+                        <div class="status-item">
+                            <span class="label">Steps:</span>
+                            <span id="stepCount">0</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="label">Breakpoints:</span>
+                            <span id="breakpointCount">0</span>
+                        </div>
                     </div>
                     <div class="output-section">
-                        <h4>Output</h4>
+                        <h4>Output Console</h4>
                         <div id="outputConsole" class="console"></div>
-                        <button id="clearOutput" class="btn-small">Clear</button>
+                        <div class="console-controls">
+                            <input type="text" id="debugInput" placeholder="Enter debug command (help for list)">
+                            <button id="executeDebugCmd" class="btn-small">Execute</button>
+                            <button id="clearOutput" class="btn-small">Clear</button>
+                        </div>
                     </div>
                 </div>
             </div>
