@@ -29,7 +29,7 @@ A comprehensive web-based Intel 8085 microprocessor simulator with advanced debu
 - **Modern Web UI**: Clean, responsive design that works on all devices
 - **Real-Time Updates**: Live visualization of registers, memory, and flags
 - **Resizable Panels**: Adjust interface layout to your preferences
-- **Sample Programs**: 8 comprehensive examples covering all instruction types
+- **Sample Programs**: 3 essential examples covering core instruction types
 - **Memory Viewer**: Hexadecimal memory display with ASCII representation
 
 ### Label & Loop Support
@@ -79,46 +79,6 @@ LXI H 0000  ; Clear HL
 LHLD 2501   ; Load HL back (should be 1234)
 HLT
 ```
-
-### Loops and Conditional Branches
-```assembly
-        LXI H 2500  ; Counter storage address
-        MVI A 05    ; Loop counter = 5
-        STA 2500    ; Store counter
-
-LOOP:   LDA 2500    ; Load counter
-        CMP A       ; Set flags based on counter value
-        JZ DONE     ; Jump to DONE if counter = 0
-        
-        DCR A       ; Decrement counter
-        STA 2500    ; Store back
-        
-        ; Do work in loop
-        MVI B 10    ; Load 10 into B
-        ADD B       ; Add to accumulator
-        
-        JMP LOOP    ; Jump back to loop start
-        
-DONE:   MVI A FF    ; Mark completion
-        STA 2501    ; Store completion flag
-        HLT         ; End program
-```
-
-### Flag Testing Program
-```assembly
-; Comprehensive flag testing
-MVI A 0F    ; Lower nibble = F
-MVI B 01    ; Add 1
-ADD B       ; Result = 10, sets Auxiliary Carry flag
-
-MVI A AA    ; Binary: 10101010 (5 ones, odd parity)
-MVI B 55    ; Binary: 01010101 (4 ones, even parity)  
-XRA B       ; A XOR B = FF, sets odd parity flag
-
-MVI A 80    ; Load 128 (sign bit set)
-ADD A       ; 128 + 128 = 0, sets Zero and Carry flags
-HLT
-``` -->
 
 ## 🔧 Debugging Features
 
@@ -210,12 +170,12 @@ clear                  # Clear console output
 - The interface loads with a blank code editor
 
 ### 2. Try a Sample Program
-- Select "Flag Testing" from the dropdown menu
+- Select "Basic Arithmetic" from the dropdown menu
 - Click "Load Selected" to load the example
-- Observe the comprehensive assembly code
+- Observe the fundamental assembly operations
 
 ### 3. Set Breakpoints
-- Click on line number 6 (first `SUB A` instruction)
+- Click on line number 5 (first `MVI A 01` instruction)
 - Notice the red background indicating an active breakpoint
 
 ### 4. Execute Step-by-Step
@@ -225,7 +185,7 @@ clear                  # Clear console output
 - Watch registers and flags update in real-time
 
 ### 5. Explore Advanced Features
-- Try the "Memory Operations" example for data storage
-- Use the "Loops & Jumps" example for control flow
+- Try the "Memory Operations" example for data storage techniques
+- Use the "Flag Testing" example to understand flag behavior
 - Experiment with the debug console commands
 

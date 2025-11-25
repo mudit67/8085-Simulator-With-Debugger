@@ -12,7 +12,9 @@ class SimulatorUI {
         this.setupEventListeners();
         this.updateUI();
         this.updateLineNumbers();
-        this.loadExampleCode();
+        // Leave code editor blank on startup
+        this.codeEditor.value = '';
+        this.updateLineNumbers();
         
         console.log('SimulatorUI initialization complete');
     }
@@ -25,7 +27,6 @@ class SimulatorUI {
         this.runBtn = document.getElementById('runBtn');
         this.stepBtn = document.getElementById('stepBtn');
         this.resetBtn = document.getElementById('resetBtn');
-        this.stopBtn = document.getElementById('stopBtn');
         
         console.log('Button elements found:');
         console.log('runBtn:', this.runBtn);
@@ -53,6 +54,7 @@ class SimulatorUI {
         this.codeEditor = document.getElementById('codeEditor');
         this.fileInput = document.getElementById('fileInput');
         this.memoryStart = document.getElementById('memoryStart');
+        this.exampleSelector = document.getElementById('exampleSelector');
 
         // Register inputs
         this.registerInputs = {
@@ -106,7 +108,6 @@ class SimulatorUI {
         });
         this.stepBtn.addEventListener('click', () => this.stepProgram());
         this.resetBtn.addEventListener('click', () => this.resetSimulator());
-        this.stopBtn.addEventListener('click', () => this.stopProgram());
 
         // Code editor
         this.codeEditor.addEventListener('input', () => this.updateLineNumbers());
@@ -502,27 +503,6 @@ class SimulatorUI {
         this.updateUI();
     }
 
-    continueFromBreakpoint() {
-        if (this.simulator.state !== 'paused') return;
-        
-        this.isRunning = true;
-        this.simulator.state = 'running';
-        this.updateControlButtons();
-
-        this.runInterval = setInterval(() => {
-            if (!this.simulator.step() || this.simulator.state === 'halted' || this.simulator.state === 'paused') {
-                if (this.simulator.state === 'paused') {
-                    this.isRunning = false;
-                    clearInterval(this.runInterval);
-                    this.updateControlButtons();
-                } else {
-                    this.stopProgram();
-                }
-            }
-            this.updateUI();
-        }, 100);
-    }
-
     updateControlButtons() {
         console.log('Updating control buttons. State:', this.simulator.state, 'isRunning:', this.isRunning);
         
@@ -531,7 +511,6 @@ class SimulatorUI {
             this.runBtn.textContent = 'Continue';
             this.runBtn.disabled = false;
             this.stepBtn.disabled = false;
-            this.stopBtn.disabled = true;
             this.resetBtn.disabled = false;
             console.log('Set buttons for paused state');
             return;
@@ -540,7 +519,6 @@ class SimulatorUI {
         // Handle other states
         this.runBtn.disabled = this.isRunning;
         this.stepBtn.disabled = this.isRunning;
-        this.stopBtn.disabled = !this.isRunning;
         this.resetBtn.disabled = this.isRunning;
         
         // Update run button text
@@ -677,44 +655,102 @@ class SimulatorUI {
     }
 
     loadExampleCode() {
-        const exampleCode = `; 8085 Assembly Example - Enhanced
+        const selectedExample = this.exampleSelector.value;
+        
+        if (!selectedExample) {
+            alert('Please select an example from the dropdown first.');
+            return;
+        }
 
-; HOW TO USE BREAKPOINTS:
-; 1. Click on any line number to toggle breakpoint
-; 2. Red numbers with ● show active breakpoints  
-; 3. Program pauses at breakpoints during execution
-; 4. Breakpoints persist during reset and restart
+        const examples = {
+            basic: `; Basic Arithmetic Operations
+; Tests: ADD, SUB, INR, DCR instructions
+; Expected results in comments
 
-; Enhanced Example with Advanced Instructions
-MVI A 05    ; Load 5 into register A
-MVI B 03    ; Load 3 into register B
-ADD B       ; Add B to A (result: 8 in A)
-MVI C 02    ; Load 2 into register C
-ADD C       ; Add C to A (result: 10 in A)
-STA 2500    ; Store result at memory location 2500
+MVI A 10    ; A = 10 (hex), should set no flags
+MVI B 05    ; B = 05
+ADD B       ; A = 15, should set no flags  
+SUB B       ; A = 10, should set no flags
+INR A       ; A = 11, should set no flags
+DCR A       ; A = 10, should set no flags
 
-; Memory and register pair operations
-LXI H 2500  ; Load HL pair with 2500
-LHLD 2500   ; Load HL from memory location 2500
-SHLD 2501   ; Store HL to memory location 2501
+; Test with larger numbers
+MVI A FF    ; A = FF (255)
+INR A       ; A = 00, should set Zero and Carry flags
+MVI B 01    ; B = 01  
+ADD B       ; A = 01, should clear Zero flag
 
-; Register pair arithmetic
-LXI B 1234  ; Load BC with 1234
-DAD B       ; Add BC to HL
+HLT         ; End program`,
 
-; Exchange operation
-LXI D 5678  ; Load DE with 5678
-XCHG        ; Exchange HL and DE
-HLT         ; Halt the program
+            flags: `; Flag Testing Program  
+; Tests all flags: Zero, Sign, Parity, Carry, Auxiliary Carry
 
-; Breakpoint demo (click line numbers to toggle breakpoints)
-; LDA 2500    ; Load from memory 2500 to A
-; INR A       ; Increment A
-; STA 2501    ; Store A at memory 2501
-; HLT`;
+; Test Zero Flag
+MVI A 01    ; A = 01
+SUB A       ; A = A - A = 00, sets Zero flag
+MVI A 05    ; A = 05, clears Zero flag
 
-        this.codeEditor.value = exampleCode;
-        this.updateLineNumbers();
+; Test Carry Flag  
+MVI A FF    ; A = FF (255)
+MVI B 01    ; B = 01
+ADD B       ; A = 00, sets Zero and Carry flags
+MVI A 80    ; A = 80 (128) 
+ADD A       ; A = 00, sets Zero and Carry flags
+
+; Test Sign Flag
+MVI A 7F    ; A = 7F (127)
+MVI B 01    ; B = 01
+ADD B       ; A = 80, sets Sign flag (bit 7 = 1)
+SUB B       ; A = 7F, clears Sign flag
+
+; Test Auxiliary Carry Flag
+MVI A 0F    ; A = 0F (lower nibble = F)
+MVI B 01    ; B = 01
+ADD B       ; A = 10, sets Auxiliary Carry flag
+
+; Test Parity Flag
+MVI A 03    ; A = 03 (binary: 00000011, even parity - 2 ones)
+MVI A 07    ; A = 07 (binary: 00000111, odd parity - 3 ones)
+
+; Test INR/DCR (do NOT affect carry flag)
+MVI A FF    ; A = FF  
+INR A       ; A = 00, sets Zero flag but carry flag unchanged
+MVI A 00    ; A = 00
+DCR A       ; A = FF, sets Sign flag but carry flag unchanged
+
+HLT         ; End program`,
+
+            memory: `; Memory Operations Test
+; Tests: LDA, STA, LHLD, SHLD, LXI
+
+; Store and load single bytes
+MVI A 42    ; A = 42
+STA 2500    ; Store A at memory 2500
+MVI A 00    ; Clear A
+LDA 2500    ; Load A from memory 2500 (should be 42)
+
+; Store and load register pairs
+LXI H 1234  ; H = 12, L = 34
+SHLD 2501   ; Store HL at memory 2501-2502
+LXI H 0000  ; Clear HL
+LHLD 2501   ; Load HL from memory (should be 1234)
+
+; Memory operations with different addresses
+LXI D 5678  ; D = 56, E = 78
+SHLD 2510   ; Store HL at 2510
+MVI A 99    ; A = 99
+STA 2520    ; Store A at 2520
+LDA 2520    ; Load back (should be 99)
+
+HLT         ; End program`
+        };
+
+        const exampleCode = examples[selectedExample];
+        if (exampleCode) {
+            this.codeEditor.value = exampleCode;
+            this.updateLineNumbers();
+            this.addOutput(`Loaded example: ${selectedExample}`);
+        }
     }
 
     // Debugging features

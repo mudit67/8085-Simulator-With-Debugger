@@ -19,6 +19,7 @@ class Simulator8085 {
         this.debugMode = false;
         this.stepCount = 0;
         this.executionHistory = [];
+        this.labels = new Map(); // Store label name -> address mapping
     }
 
     initializeInstructions() {
@@ -70,9 +71,53 @@ class Simulator8085 {
     loadProgram(assemblyCode) {
         try {
             this.memory.clear(); // Clear existing program but keep registers
+            this.labels.clear(); // Clear existing labels
             const lines = assemblyCode.split('\n').filter(line => line.trim() && !line.trim().startsWith(';'));
             let address = this.programCounter;
 
+            // First pass: collect labels
+            let currentAddress = this.programCounter;
+            for (let line of lines) {
+                line = line.trim();
+                
+                // Check if line has address prefix (e.g., "2000 MVI A 05")
+                const addressMatch = line.match(/^([0-9A-Fa-f]{4})\s+(.+)$/);
+                if (addressMatch) {
+                    currentAddress = parseInt(addressMatch[1], 16);
+                    line = addressMatch[2];
+                }
+
+                // Remove comments
+                const commentIndex = line.indexOf(';');
+                if (commentIndex !== -1) {
+                    line = line.substring(0, commentIndex).trim();
+                }
+
+                if (line) {
+                    // Check for labels (lines ending with : or containing label:instruction)
+                    if (line.endsWith(':')) {
+                        const labelName = line.substring(0, line.length - 1).trim();
+                        this.labels.set(labelName, currentAddress);
+                        // Don't increment address for standalone labels
+                    } else if (line.includes(':')) {
+                        // Handle labels on the same line as instructions (LABEL: INSTRUCTION)
+                        const colonIndex = line.indexOf(':');
+                        const labelName = line.substring(0, colonIndex).trim();
+                        const instruction = line.substring(colonIndex + 1).trim();
+                        this.labels.set(labelName, currentAddress);
+                        if (instruction) {
+                            const instructionSize = this.getInstructionSize(instruction);
+                            currentAddress += instructionSize;
+                        }
+                    } else {
+                        const instructionSize = this.getInstructionSize(line);
+                        currentAddress += instructionSize;
+                    }
+                }
+            }
+
+            // Second pass: load instructions and resolve labels
+            address = this.programCounter;
             for (let line of lines) {
                 line = line.trim();
                 
@@ -90,25 +135,72 @@ class Simulator8085 {
                 }
 
                 if (line) {
-                    this.memory.set(address, line);
-                    const instructionSize = this.getInstructionSize(line);
-                    address++;
-                    
-                    // Mark additional bytes for multi-byte instructions
-                    for (let i = 1; i < instructionSize; i++) {
-                        this.memory.set(address, ' ');
+                    // Handle labels on the same line as instructions (LABEL: INSTRUCTION)  
+                    if (line.includes(':') && !line.endsWith(':')) {
+                        const colonIndex = line.indexOf(':');
+                        const labelName = line.substring(0, colonIndex).trim();
+                        const instruction = line.substring(colonIndex + 1).trim();
+                        
+                        if (instruction) {
+                            // Store only the instruction part, not the label
+                            line = this.resolveLabelReferences(instruction);
+                            this.memory.set(address, line);
+                            const instructionSize = this.getInstructionSize(line);
+                            address++;
+                            
+                            // Mark additional bytes for multi-byte instructions
+                            for (let i = 1; i < instructionSize; i++) {
+                                this.memory.set(address, ' ');
+                                address++;
+                            }
+                        }
+                    } else if (line.endsWith(':')) {
+                        // Skip standalone labels in second pass
+                        continue;
+                    } else {
+                        // Regular instruction without label
+                        line = this.resolveLabelReferences(line);
+                        this.memory.set(address, line);
+                        const instructionSize = this.getInstructionSize(line);
                         address++;
+                        
+                        // Mark additional bytes for multi-byte instructions
+                        for (let i = 1; i < instructionSize; i++) {
+                            this.memory.set(address, ' ');
+                            address++;
+                        }
                     }
                 }
             }
             
-            this.output.push(`Program loaded. ${this.memory.size} memory locations used.`);
+            this.output.push(`Program loaded. ${this.memory.size} memory locations used. ${this.labels.size} labels found.`);
             this.state = 'stopped';
             return true;
         } catch (error) {
             this.output.push(`Load error: ${error.message}`);
             return false;
         }
+    }
+
+    // Resolve label references in jump instructions
+    resolveLabelReferences(instruction) {
+        const parts = instruction.split(/\s+/);
+        const opcode = parts[0].toUpperCase();
+        
+        // Check if this is a jump instruction that might use labels
+        const jumpInstructions = ['JMP', 'JZ', 'JNZ', 'JC', 'JNC', 'JPO', 'JPE', 'JP', 'JM', 'CALL', 'CNZ', 'CZ', 'CNC', 'CC', 'CPO', 'CPE', 'CP', 'CM'];
+        
+        if (jumpInstructions.includes(opcode) && parts[1]) {
+            const target = parts[1];
+            // Check if target is a label (not a hex address)
+            if (!/^[0-9A-Fa-f]+$/i.test(target) && this.labels.has(target)) {
+                const address = this.labels.get(target);
+                parts[1] = this.formatHex(address, 4);
+                return parts.join(' ');
+            }
+        }
+        
+        return instruction;
     }
 
     // Get instruction size in bytes
@@ -183,7 +275,16 @@ class Simulator8085 {
 
     // Execute instruction
     executeInstruction(instruction) {
-        const parts = instruction.split(/\s+/);
+        // Handle instructions that might have labels on the same line
+        let cleanInstruction = instruction;
+        
+        // If instruction contains a label (LABEL: INSTRUCTION), extract just the instruction part
+        const labelMatch = instruction.match(/^([A-Za-z_][A-Za-z0-9_]*):(.+)$/);
+        if (labelMatch) {
+            cleanInstruction = labelMatch[2].trim();
+        }
+        
+        const parts = cleanInstruction.split(/\s+/);
         const opcode = parts[0].toUpperCase();
         
         if (this.instructions[opcode]) {
@@ -213,42 +314,86 @@ class Simulator8085 {
 
     ADD(args) {
         const reg = args[0];
-        const result = this.registers.A + this.registers[reg];
+        const regValue = this.registers[reg];
+        const result = this.registers.A + regValue;
+        
+        // Calculate auxiliary carry (carry from bit 3 to bit 4)
+        const auxCarry = ((this.registers.A & 0x0F) + (regValue & 0x0F)) > 0x0F;
+        
         this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
         this.registers.A = result & 0xFF;
     }
 
     ADI(args) {
         const value = this.parseHex(args[0]);
         const result = this.registers.A + value;
+        
+        // Calculate auxiliary carry
+        const auxCarry = ((this.registers.A & 0x0F) + (value & 0x0F)) > 0x0F;
+        
         this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
         this.registers.A = result & 0xFF;
     }
 
     SUB(args) {
         const reg = args[0];
-        const result = this.registers.A - this.registers[reg];
+        const regValue = this.registers[reg];
+        const result = this.registers.A - regValue;
+        
+        // Calculate auxiliary carry (borrow from bit 4 to bit 3)
+        const auxCarry = (this.registers.A & 0x0F) < (regValue & 0x0F);
+        
         this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
         this.registers.A = result & 0xFF;
     }
 
     SUI(args) {
         const value = this.parseHex(args[0]);
         const result = this.registers.A - value;
+        
+        // Calculate auxiliary carry (borrow)
+        const auxCarry = (this.registers.A & 0x0F) < (value & 0x0F);
+        
         this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
         this.registers.A = result & 0xFF;
     }
 
     INR(args) {
         const reg = args[0];
-        this.registers[reg] = (this.registers[reg] + 1) & 0xFF;
-        this.updateFlags(this.registers[reg]);
+        const originalValue = this.registers[reg];
+        const result = originalValue + 1;
+        
+        // Calculate auxiliary carry for INR
+        const auxCarry = (originalValue & 0x0F) === 0x0F;
+        
+        this.registers[reg] = result & 0xFF;
+        
+        // INR affects all flags except carry flag
+        const originalCarry = this.getFlag('CY');
+        this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
+        this.setFlag('CY', originalCarry); // Restore carry flag
     }
 
     DCR(args) {
         const reg = args[0];
-        this.registers[reg] = (this.registers[reg] - 1) & 0xFF;
-        this.updateFlags(this.registers[reg]);
+        const originalValue = this.registers[reg];
+        const result = originalValue - 1;
+        
+        // Calculate auxiliary carry (borrow) for DCR
+        const auxCarry = (originalValue & 0x0F) === 0x00;
+        
+        this.registers[reg] = result & 0xFF;
+        
+        // DCR affects all flags except carry flag
+        const originalCarry = this.getFlag('CY');
+        this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
+        this.setFlag('CY', originalCarry); // Restore carry flag
     }
 
     INX(args) {
@@ -297,8 +442,15 @@ class Simulator8085 {
 
     CMP(args) {
         const reg = args[0];
-        const result = this.registers.A - this.registers[reg];
+        const regValue = this.registers[reg];
+        const result = this.registers.A - regValue;
+        
+        // Calculate auxiliary carry (borrow) for comparison
+        const auxCarry = (this.registers.A & 0x0F) < (regValue & 0x0F);
+        
         this.updateFlags(result);
+        this.setFlag('AC', auxCarry);
+        // Note: CMP doesn't modify A register, only sets flags
     }
 
     JMP(args) {
@@ -427,21 +579,23 @@ class Simulator8085 {
 
     // Flag operations
     updateFlags(result) {
-        // Zero flag
+        // Zero flag - set if result is zero
         this.setFlag('Z', (result & 0xFF) === 0);
         
-        // Sign flag
+        // Sign flag - set if bit 7 is set (negative in signed representation)
         this.setFlag('S', (result & 0x80) !== 0);
         
-        // Carry flag
+        // Carry flag - set if result overflows 8-bit range
         this.setFlag('CY', result > 0xFF || result < 0);
         
-        // Parity flag
-        const bits = (result & 0xFF).toString(2).split('1').length - 1;
+        // Parity flag - set if even number of 1 bits in result
+        const maskedResult = result & 0xFF;
+        const bits = maskedResult.toString(2).split('1').length - 1;
         this.setFlag('P', bits % 2 === 0);
         
-        // Auxiliary carry (simplified)
-        this.setFlag('AC', (result & 0x10) !== 0);
+        // Auxiliary carry flag - set if carry from bit 3 to bit 4
+        // For now, simplified implementation
+        this.setFlag('AC', false); // Will be properly implemented per instruction
     }
 
     setFlag(flag, value) {

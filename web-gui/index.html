@@ -18,7 +18,6 @@
                 <button id="runBtn" class="btn btn-run">Run</button>
                 <button id="stepBtn" class="btn">Step</button>
                 <button id="resetBtn" class="btn">Reset</button>
-                <button id="stopBtn" class="btn btn-stop" disabled>Stop</button>
                 <span class="separator">|</span>
                 <button id="clearBreakpoints" class="btn" title="Remove all breakpoints from the program">Clear Breakpoints</button>
                 <span class="separator">|</span>
@@ -33,7 +32,13 @@
                 <div class="panel-header">
                     <h3>Assembly Code</h3>
                     <div class="code-controls">
-                        <button id="loadExample" class="btn-small">Load Example</button>
+                        <select id="exampleSelector" class="btn-small">
+                            <option value="">Select Example...</option>
+                            <option value="basic">Basic Arithmetic</option>
+                            <option value="flags">Flag Testing</option>
+                            <option value="memory">Memory Operations</option>
+                        </select>
+                        <button id="loadExample" class="btn-small">Load Selected</button>
                         <button id="clearCode" class="btn-small">Clear</button>
                     </div>
                 </div>

@@ -1,8 +1,6 @@
 @echo off
 echo Starting 8085 Simulator Web GUI...
 echo.
-echo Opening in your default web browser...
-echo.
 
 REM Get the current directory
 set "WEB_DIR=%~dp0web-gui"
@@ -15,39 +13,50 @@ if not exist "%WEB_DIR%" (
     exit /b 1
 )
 
-REM Try to open in different browsers
-echo Trying to open: file:///%WEB_DIR:\=/%/index.html
+REM Check if Python is available
+python --version >nul 2>&1
+if %ERRORLEVEL% NEQ 0 (
+    echo Error: Python is not installed or not in PATH!
+    echo Please install Python and try again.
+    echo You can download it from: https://python.org
+    pause
+    exit /b 1
+)
+
+echo Starting Python web server...
 echo.
 
-REM Convert backslashes to forward slashes for file URL
-set "FILE_URL=file:///%WEB_DIR:\=/%/index.html"
+REM Change to web-gui directory and start server
+cd /d "%WEB_DIR%"
 
-REM Try different methods to open the browser
-start "" "%FILE_URL%" 2>nul
+REM Start Python HTTP server in background
+echo Server starting on http://localhost:8000
+echo.
+echo Opening browser in 3 seconds...
+timeout /t 3 /nobreak >nul
 
-if %ERRORLEVEL% NEQ 0 (
-    echo Trying alternative method...
-    explorer "%FILE_URL%" 2>nul
-)
+REM Open browser
+start "" "http://localhost:8000"
 
-if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo Could not automatically open the browser.
-    echo Please manually open your web browser and navigate to:
-    echo %FILE_URL%
-    echo.
-) else (
-    echo.
-    echo Web GUI should be opening in your browser...
-    echo.
-    echo Instructions:
-    echo - Click "Load Example" to see sample code
-    echo - Modify the assembly code in the editor
-    echo - Click "Run" to execute the program
-    echo - Click "Step" to execute one instruction at a time
-    echo - Watch the registers and memory update in real-time
-    echo.
-)
+echo.
+echo ================================================
+echo 8085 Simulator Web GUI is now running!
+echo ================================================
+echo.
+echo Web Address: http://localhost:8000
+echo.
+echo Instructions:
+echo - Click "Load Example" to see sample code
+echo - Modify the assembly code in the editor  
+echo - Click line numbers to set/remove breakpoints
+echo - Click "Run" to execute the program
+echo - Click "Continue" when paused at breakpoints
+echo - Click "Step" to execute one instruction at a time
+echo - Watch the registers and memory update in real-time
+echo.
+echo Press Ctrl+C to stop the server
+echo ================================================
+echo.
 
-echo Press any key to exit...
-pause >nul
+REM Start the Python HTTP server (this will keep running)
+python -m http.server 8000
