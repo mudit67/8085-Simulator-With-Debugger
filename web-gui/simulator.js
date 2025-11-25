@@ -301,19 +301,37 @@ class Simulator8085 {
 
     // Instruction implementations
     MOV(args) {
+        if (!args || args.length < 2) {
+            throw new Error('MOV requires 2 arguments: MOV dest, src');
+        }
         const dest = args[0];
         const src = args[1];
+        if (!this.registers.hasOwnProperty(dest) || !this.registers.hasOwnProperty(src)) {
+            throw new Error(`Invalid register: ${dest} or ${src}. Valid registers: A, B, C, D, E, H, L`);
+        }
         this.registers[dest] = this.registers[src];
     }
 
     MVI(args) {
+        if (!args || args.length < 2) {
+            throw new Error('MVI requires 2 arguments: MVI reg, value');
+        }
         const reg = args[0];
+        if (!this.registers.hasOwnProperty(reg)) {
+            throw new Error(`Invalid register: ${reg}. Valid registers: A, B, C, D, E, H, L`);
+        }
         const value = this.parseHex(args[1]);
-        this.registers[reg] = value;
+        this.registers[reg] = value & 0xFF;
     }
 
     ADD(args) {
+        if (!args || args.length < 1) {
+            throw new Error('ADD requires 1 argument: ADD reg');
+        }
         const reg = args[0];
+        if (!this.registers.hasOwnProperty(reg)) {
+            throw new Error(`Invalid register: ${reg}. Valid registers: A, B, C, D, E, H, L`);
+        }
         const regValue = this.registers[reg];
         const result = this.registers.A + regValue;
         
@@ -326,6 +344,9 @@ class Simulator8085 {
     }
 
     ADI(args) {
+        if (!args || args.length < 1) {
+            throw new Error('ADI requires 1 argument: ADI value');
+        }
         const value = this.parseHex(args[0]);
         const result = this.registers.A + value;
         
@@ -338,7 +359,13 @@ class Simulator8085 {
     }
 
     SUB(args) {
+        if (!args || args.length < 1) {
+            throw new Error('SUB requires 1 argument: SUB reg');
+        }
         const reg = args[0];
+        if (!this.registers.hasOwnProperty(reg)) {
+            throw new Error(`Invalid register: ${reg}. Valid registers: A, B, C, D, E, H, L`);
+        }
         const regValue = this.registers[reg];
         const result = this.registers.A - regValue;
         
@@ -351,6 +378,9 @@ class Simulator8085 {
     }
 
     SUI(args) {
+        if (!args || args.length < 1) {
+            throw new Error('SUI requires 1 argument: SUI value');
+        }
         const value = this.parseHex(args[0]);
         const result = this.registers.A - value;
         
@@ -363,7 +393,13 @@ class Simulator8085 {
     }
 
     INR(args) {
+        if (!args || args.length < 1) {
+            throw new Error('INR requires 1 argument: INR reg');
+        }
         const reg = args[0];
+        if (!this.registers.hasOwnProperty(reg)) {
+            throw new Error(`Invalid register: ${reg}. Valid registers: A, B, C, D, E, H, L`);
+        }
         const originalValue = this.registers[reg];
         const result = originalValue + 1;
         
@@ -380,7 +416,13 @@ class Simulator8085 {
     }
 
     DCR(args) {
+        if (!args || args.length < 1) {
+            throw new Error('DCR requires 1 argument: DCR reg');
+        }
         const reg = args[0];
+        if (!this.registers.hasOwnProperty(reg)) {
+            throw new Error(`Invalid register: ${reg}. Valid registers: A, B, C, D, E, H, L`);
+        }
         const originalValue = this.registers[reg];
         const result = originalValue - 1;
         
@@ -397,6 +439,9 @@ class Simulator8085 {
     }
 
     INX(args) {
+        if (!args || args.length < 1) {
+            throw new Error('INX requires 1 argument: INX reg (B, D, or H)');
+        }
         const reg = args[0];
         if (reg === 'B') {
             let bc = (this.registers.B << 8) | this.registers.C;
@@ -413,10 +458,15 @@ class Simulator8085 {
             hl = (hl + 1) & 0xFFFF;
             this.registers.H = (hl >> 8) & 0xFF;
             this.registers.L = hl & 0xFF;
+        } else {
+            throw new Error(`Invalid register pair for INX: ${reg}. Valid pairs: B, D, H`);
         }
     }
 
     DCX(args) {
+        if (!args || args.length < 1) {
+            throw new Error('DCX requires 1 argument: DCX reg (B, D, or H)');
+        }
         const reg = args[0];
         if (reg === 'B') {
             let bc = (this.registers.B << 8) | this.registers.C;
@@ -433,15 +483,29 @@ class Simulator8085 {
             hl = (hl - 1) & 0xFFFF;
             this.registers.H = (hl >> 8) & 0xFF;
             this.registers.L = hl & 0xFF;
+        } else {
+            throw new Error(`Invalid register pair for DCX: ${reg}. Valid pairs: B, D, H`);
         }
     }
 
     CMA() {
         this.registers.A = (~this.registers.A) & 0xFF;
+        // CMA affects all flags except carry
+        const originalCarry = this.getFlag('CY');
+        this.updateFlags(this.registers.A);
+        // CMA sets auxiliary carry flag
+        this.setFlag('AC', true);
+        this.setFlag('CY', originalCarry); // Restore carry flag
     }
 
     CMP(args) {
+        if (!args || args.length < 1) {
+            throw new Error('CMP requires 1 argument: CMP reg');
+        }
         const reg = args[0];
+        if (!this.registers.hasOwnProperty(reg)) {
+            throw new Error(`Invalid register: ${reg}. Valid registers: A, B, C, D, E, H, L`);
+        }
         const regValue = this.registers[reg];
         const result = this.registers.A - regValue;
         
@@ -454,49 +518,85 @@ class Simulator8085 {
     }
 
     JMP(args) {
+        if (!args || args.length < 1) {
+            throw new Error('JMP requires 1 argument: JMP address');
+        }
         const address = this.parseHex(args[0]);
+        if (address < 0 || address > 0xFFFF) {
+            throw new Error(`Invalid jump address: ${this.formatHex(address, 4)}`);
+        }
         this.programCounter = address;
         this.jumped = true;
     }
 
     JZ(args) {
+        if (!args || args.length < 1) {
+            throw new Error('JZ requires 1 argument: JZ address');
+        }
         if (this.getFlag('Z')) {
             this.JMP(args);
         }
     }
 
     JNZ(args) {
+        if (!args || args.length < 1) {
+            throw new Error('JNZ requires 1 argument: JNZ address');
+        }
         if (!this.getFlag('Z')) {
             this.JMP(args);
         }
     }
 
     JC(args) {
+        if (!args || args.length < 1) {
+            throw new Error('JC requires 1 argument: JC address');
+        }
         if (this.getFlag('CY')) {
             this.JMP(args);
         }
     }
 
     JNC(args) {
+        if (!args || args.length < 1) {
+            throw new Error('JNC requires 1 argument: JNC address');
+        }
         if (!this.getFlag('CY')) {
             this.JMP(args);
         }
     }
 
     LDA(args) {
+        if (!args || args.length < 1) {
+            throw new Error('LDA requires 1 argument: LDA address');
+        }
         const address = this.parseHex(args[0]);
+        if (address < 0 || address > 0xFFFF) {
+            throw new Error(`Invalid memory address: ${this.formatHex(address, 4)}`);
+        }
         const value = this.memory.get(address) || '00';
         this.registers.A = this.parseHex(value);
     }
 
     STA(args) {
+        if (!args || args.length < 1) {
+            throw new Error('STA requires 1 argument: STA address');
+        }
         const address = this.parseHex(args[0]);
+        if (address < 0 || address > 0xFFFF) {
+            throw new Error(`Invalid memory address: ${this.formatHex(address, 4)}`);
+        }
         this.memory.set(address, this.formatHex(this.registers.A, 2));
     }
 
     LXI(args) {
+        if (!args || args.length < 2) {
+            throw new Error('LXI requires 2 arguments: LXI reg, value');
+        }
         const reg = args[0];
         const value = this.parseHex(args[1]);
+        if (value < 0 || value > 0xFFFF) {
+            throw new Error(`Invalid 16-bit value: ${this.formatHex(value, 4)}`);
+        }
         
         if (reg === 'B') {
             this.registers.B = (value >> 8) & 0xFF;
@@ -507,17 +607,31 @@ class Simulator8085 {
         } else if (reg === 'H') {
             this.registers.H = (value >> 8) & 0xFF;
             this.registers.L = value & 0xFF;
+        } else {
+            throw new Error(`Invalid register pair for LXI: ${reg}. Valid pairs: B, D, H`);
         }
     }
 
     SET(args) {
+        if (!args || args.length < 2) {
+            throw new Error('SET requires 2 arguments: SET address, value');
+        }
         const address = this.parseHex(args[0]);
+        if (address < 0 || address > 0xFFFF) {
+            throw new Error(`Invalid memory address: ${this.formatHex(address, 4)}`);
+        }
         const value = args[1];
         this.memory.set(address, value);
     }
 
     LHLD(args) {
+        if (!args || args.length < 1) {
+            throw new Error('LHLD requires 1 argument: LHLD address');
+        }
         const address = this.parseHex(args[0]);
+        if (address < 0 || address > 0xFFFE) {
+            throw new Error(`Invalid memory address: ${this.formatHex(address, 4)} (must allow address+1)`);
+        }
         const lowByte = this.memory.get(address) || '00';
         const highByte = this.memory.get(address + 1) || '00';
         this.registers.L = this.parseHex(lowByte);
@@ -525,12 +639,21 @@ class Simulator8085 {
     }
 
     SHLD(args) {
+        if (!args || args.length < 1) {
+            throw new Error('SHLD requires 1 argument: SHLD address');
+        }
         const address = this.parseHex(args[0]);
+        if (address < 0 || address > 0xFFFE) {
+            throw new Error(`Invalid memory address: ${this.formatHex(address, 4)} (must allow address+1)`);
+        }
         this.memory.set(address, this.formatHex(this.registers.L, 2));
         this.memory.set(address + 1, this.formatHex(this.registers.H, 2));
     }
 
     STAX(args) {
+        if (!args || args.length < 1) {
+            throw new Error('STAX requires 1 argument: STAX reg (B, D, or H)');
+        }
         const reg = args[0];
         let address;
         if (reg === 'B') {
@@ -539,6 +662,11 @@ class Simulator8085 {
             address = (this.registers.D << 8) | this.registers.E;
         } else if (reg === 'H') {
             address = (this.registers.H << 8) | this.registers.L;
+        } else {
+            throw new Error(`Invalid register pair for STAX: ${reg}. Valid pairs: B, D, H`);
+        }
+        if (address < 0 || address > 0xFFFF) {
+            throw new Error(`Invalid memory address from register pair: ${this.formatHex(address, 4)}`);
         }
         this.memory.set(address, this.formatHex(this.registers.A, 2));
     }
@@ -553,6 +681,9 @@ class Simulator8085 {
     }
 
     DAD(args) {
+        if (!args || args.length < 1) {
+            throw new Error('DAD requires 1 argument: DAD reg (B, D, or H)');
+        }
         const reg = args[0];
         let hl = (this.registers.H << 8) | this.registers.L;
         let value;
@@ -563,6 +694,8 @@ class Simulator8085 {
             value = (this.registers.D << 8) | this.registers.E;
         } else if (reg === 'H') {
             value = (this.registers.H << 8) | this.registers.L;
+        } else {
+            throw new Error(`Invalid register pair for DAD: ${reg}. Valid pairs: B, D, H`);
         }
         
         const result = hl + value;
@@ -590,7 +723,13 @@ class Simulator8085 {
         
         // Parity flag - set if even number of 1 bits in result
         const maskedResult = result & 0xFF;
-        const bits = maskedResult.toString(2).split('1').length - 1;
+        // Count the number of 1 bits correctly
+        let bits = 0;
+        let n = maskedResult;
+        while (n) {
+            bits += n & 1;
+            n >>= 1;
+        }
         this.setFlag('P', bits % 2 === 0);
         
         // Auxiliary carry flag - set if carry from bit 3 to bit 4
@@ -615,9 +754,16 @@ class Simulator8085 {
     // Utility functions
     parseHex(str) {
         if (typeof str === 'string') {
-            return parseInt(str, 16);
+            const parsed = parseInt(str, 16);
+            if (isNaN(parsed)) {
+                throw new Error(`Invalid hex value: ${str}`);
+            }
+            return parsed;
         }
-        return str;
+        if (typeof str === 'number') {
+            return str;
+        }
+        throw new Error(`Invalid value type for parseHex: ${typeof str}`);
     }
 
     formatHex(value, digits) {
