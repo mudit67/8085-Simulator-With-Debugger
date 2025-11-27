@@ -38,6 +38,72 @@ A comprehensive web-based Intel 8085 microprocessor simulator with advanced debu
 - **Loop Constructs**: Complete support for loops and conditional branches
 - **Two-Pass Assembly**: Proper label collection and resolution
 
+## 🔥 Unique Selling Proposition: Advanced Breakpoint Debugging System
+
+One of the standout features of this 8085 Microprocessor Simulator is its fully integrated breakpoint debugging system, designed to give users precise control over program execution—similar to modern IDEs, but tailored for 8085 assembly.
+
+### 🎯 Why Breakpoints Matter
+
+Debugging assembly programs is typically challenging because the processor executes instructions sequentially and extremely quickly. Breakpoints solve this problem by allowing users to pause execution at specific memory addresses, making it easy to inspect internal processor states such as:
+
+- Register values
+- Flags (S, Z, AC, P, CY)
+- Program Counter (PC)
+- Memory contents
+- Current instruction
+- Step-by-step behavior
+
+This significantly enhances the learning experience and reduces trial-and-error during program development.
+
+### 🚀 How Breakpoints Work in This Simulator
+
+The simulator includes a robust breakpoint handling system with full user control:
+
+### ✔ Add Breakpoint
+
+Users can mark any memory address where they want the simulator to pause execution.
+The system stores these points internally using an efficient Set structure.
+
+### ✔ Breakpoint Detection During Execution
+
+After each instruction execution, the simulator checks whether the next Program Counter (PC) matches a breakpoint.
+If so:
+
+- Execution automatically pauses
+- State changes to paused
+- A clear console message is shown:
+    “Breakpoint hit at XXXX”
+
+### ✔ Toggle & Remove Breakpoints
+
+Users can enable, disable, or completely clear all breakpoints at any time.
+
+### ✔ Full Debugging Feedback
+
+Breakpoints are tied with:
+
+- Execution history tracking
+- Output console logs
+- Step counter
+- Register snapshots
+
+This gives learners a classroom-like debugging experience.
+
+### 🧠 Why This is the USP
+
+Most 8085 simulators provide only basic run and step execution.
+This project goes beyond by offering:
+
+- Granular control over execution
+- Real-time inspection of processor state
+- Better debugging insights
+- Professional-grade breakpoint handling similar to high-level language debuggers
+- This makes the simulator ideal for:
+- Students learning microprocessors
+- Educators demonstrating program flow
+- Developers testing complex 8085 routines
+- Debugging hardware-level algorithms
+
 ## 🎯 Quick Start
 
 ### Option 1: Direct Browser Access
