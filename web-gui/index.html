@@ -1,48 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Basic metadata and page setup -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8085 Simulator</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css"><!-- External stylesheet -->
 </head>
 <body>
-    <div id="app">
+    <div id="app"><!-- Main application wrapper -->
         <header>
             <h1>8085 Microprocessor Simulator</h1>
-            <div class="toolbar">
-                <button id="newBtn" class="btn">New</button>
-                <button id="openBtn" class="btn">Open</button>
-                <button id="saveBtn" class="btn">Save</button>
+            <div class="toolbar"><!-- Top control toolbar -->
+                <button id="newBtn" class="btn">New</button><!-- Create new program -->
+                <button id="openBtn" class="btn">Open</button><!-- Open existing file -->
+                <button id="saveBtn" class="btn">Save</button><!-- Save current code -->
                 <span class="separator">|</span>
-                <button id="runBtn" class="btn btn-run">Run</button>
-                <button id="stepBtn" class="btn">Step</button>
-                <button id="resetBtn" class="btn">Reset</button>
+                <button id="runBtn" class="btn btn-run">Run</button><!-- Run full program -->
+                <button id="stepBtn" class="btn">Step</button><!-- Execute one instruction -->
+                <button id="resetBtn" class="btn">Reset</button><!-- Reset simulator -->
                 <span class="separator">|</span>
                 <button id="clearBreakpoints" class="btn" title="Remove all breakpoints from the program">Clear Breakpoints</button>
                 <span class="separator">|</span>
-                <label for="startAddress">Start Address:</label>
-                <input type="text" id="startAddress" value="2000" maxlength="4">
+                <label for="startAddress">Start Address:</label><!-- Start address label -->
+                <input type="text" id="startAddress" value="2000" maxlength="4"><!-- Start address input -->
             </div>
         </header>
 
-        <main class="main-content">
+        <main class="main-content"><!-- Main layout wrapper -->
             <!-- Code Editor Panel -->
-            <div class="panel code-panel">
+            <div class="panel code-panel"><!-- Left panel: Assembly code editor -->
                 <div class="panel-header">
                     <h3>Assembly Code</h3>
-                    <div class="code-controls">
-                        <select id="exampleSelector" class="btn-small">
+                    <div class="code-controls"><!-- Code editor control buttons -->
+                        <select id="exampleSelector" class="btn-small"><!-- Predefined examples dropdown -->
                             <option value="">Select Example...</option>
                             <option value="basic">Basic Arithmetic</option>
                             <option value="flags">Flag Testing</option>
                             <option value="memory">Memory Operations</option>
                         </select>
-                        <button id="loadExample" class="btn-small">Load Selected</button>
-                        <button id="clearCode" class="btn-small">Clear</button>
+                        <button id="loadExample" class="btn-small">Load Selected</button><!-- Load example code -->
+                        <button id="clearCode" class="btn-small">Clear</button><!-- Clear editor -->
                     </div>
                 </div>
-                <div class="code-editor-container">
+                <div class="code-editor-container"><!-- Text editor with line numbers -->
                     <div class="line-numbers" id="lineNumbers"></div>
                     <textarea id="codeEditor" placeholder="Enter your 8085 assembly code here...
 Example:
@@ -54,17 +55,17 @@ HLT         ; Halt"></textarea>
             </div>
 
             <!-- Right Panel Container -->
-            <div class="right-panel">
+            <div class="right-panel"><!-- Contains registers, memory, and status -->
                 <!-- Registers Panel -->
                 <div class="panel registers-panel">
                     <div class="panel-header">
                         <h3>Registers</h3>
-                        <button id="clearRegs" class="btn-small">Clear All</button>
+                        <button id="clearRegs" class="btn-small">Clear All</button><!-- Reset all registers -->
                     </div>
-                    <div class="registers-grid">
+                    <div class="registers-grid"><!-- 8085 register display -->
                         <div class="register">
                             <label>A:</label>
-                            <input type="text" id="regA" maxlength="2" value="00">
+                            <input type="text" id="regA" maxlength="2" value="00"><!-- Accumulator -->
                         </div>
                         <div class="register">
                             <label>B:</label>
@@ -93,7 +94,7 @@ HLT         ; Halt"></textarea>
                     </div>
                     
                     <!-- Flags -->
-                        <div class="flags-section">
+                    <div class="flags-section"><!-- Display processor flag bits -->
                         <h4>Flags</h4>
                         <div class="flags-grid">
                             <label><input type="checkbox" id="flagS" disabled> S (Sign)</label>
@@ -106,52 +107,52 @@ HLT         ; Halt"></textarea>
                 </div>
 
                 <!-- Memory Panel -->
-                <div class="panel memory-panel">
+                <div class="panel memory-panel"><!-- Memory viewer section -->
                     <div class="panel-header">
                         <h3>Memory</h3>
-                        <div class="memory-controls">
+                        <div class="memory-controls"><!-- Controls for memory inspection -->
                             <label for="memoryStart">From:</label>
-                            <input type="text" id="memoryStart" value="2000" maxlength="4">
+                            <input type="text" id="memoryStart" value="2000" maxlength="4"><!-- Start memory address -->
                             <button id="refreshMemory" class="btn-small">Refresh</button>
                         </div>
                     </div>
-                    <div class="memory-viewer" id="memoryViewer">
-                        <!-- Memory content will be populated by JavaScript -->
+                    <div class="memory-viewer" id="memoryViewer"><!-- Display memory content -->
+                        <!-- Memory content dynamically populated -->
                     </div>
                 </div>
 
                 <!-- Status Panel -->
-                <div class="panel status-panel">
+                <div class="panel status-panel"><!-- System status and console -->
                     <div class="panel-header">
                         <h3>Status</h3>
-                        <button id="showHistory" class="btn-small">History</button>
+                        <button id="showHistory" class="btn-small">History</button><!-- Execution history -->
                     </div>
-                    <div class="status-info">
+                    <div class="status-info"><!-- CPU status values -->
                         <div class="status-item">
                             <span class="label">PC:</span>
-                            <span id="programCounter">0000</span>
+                            <span id="programCounter">0000</span><!-- Program counter -->
                         </div>
                         <div class="status-item">
                             <span class="label">State:</span>
-                            <span id="simulatorState" class="state-stopped">Stopped</span>
+                            <span id="simulatorState" class="state-stopped">Stopped</span><!-- Simulator run state -->
                         </div>
                         <div class="status-item">
                             <span class="label">Instruction:</span>
-                            <span id="currentInstruction">-</span>
+                            <span id="currentInstruction">-</span><!-- Currently executed instruction -->
                         </div>
                         <div class="status-item">
                             <span class="label">Steps:</span>
-                            <span id="stepCount">0</span>
+                            <span id="stepCount">0</span><!-- Step counter -->
                         </div>
                         <div class="status-item">
                             <span class="label">Breakpoints:</span>
-                            <span id="breakpointCount">0</span>
+                            <span id="breakpointCount">0</span><!-- Number of breakpoints set -->
                         </div>
                     </div>
-                    <div class="output-section">
+                    <div class="output-section"><!-- Output and debugging console -->
                         <h4>Output Console</h4>
-                        <div id="outputConsole" class="console"></div>
-                        <div class="console-controls">
+                        <div id="outputConsole" class="console"></div><!-- Console display -->
+                        <div class="console-controls"><!-- Debug command input -->
                             <input type="text" id="debugInput" placeholder="Enter debug command (help for list)">
                             <button id="executeDebugCmd" class="btn-small">Execute</button>
                             <button id="clearOutput" class="btn-small">Clear</button>
@@ -162,10 +163,10 @@ HLT         ; Halt"></textarea>
         </main>
 
         <!-- Hidden file input for opening files -->
-        <input type="file" id="fileInput" accept=".asm,.s,.txt" style="display: none;">
+        <input type="file" id="fileInput" accept=".asm,.s,.txt" style="display: none;"><!-- Used for loading files -->
     </div>
 
-    <script src="simulator.js"></script>
-    <script src="ui.js"></script>
+    <script src="simulator.js"></script><!-- Core simulator logic -->
+    <script src="ui.js"></script><!-- UI interaction logic -->
 </body>
 </html>
